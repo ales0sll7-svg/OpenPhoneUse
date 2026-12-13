@@ -1,9 +1,11 @@
+
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, nexus-astra]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -24,12 +26,18 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # Also checks that gradle-wrapper.jar is an official Gradle release.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1.6.4.1.6.4.1
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
-      # lintRelease catches checks that only fail in a release build; it needs no signing key.
       - name: Unit tests, lint and debug build
         run: ./gradlew testDebugUnitTest lintDebug lintRelease assembleDebug --console=plain
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OpenPhoneUse-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload unit test report
         if: failure()
@@ -48,3 +56,4 @@ jobs:
             app/build/reports/lint-results-debug.html
             app/build/reports/lint-results-release.html
           if-no-files-found: ignore
+          
